@@ -11,7 +11,7 @@ chevauchement — l'augmentation par fenêtres glissantes appliquée avant le
 découpage est la fuite la plus répandue sur cette base, et elle est exclue ici
 par construction.
 """
-import argparse, json, os, sys, urllib.request, urllib.error
+import argparse, json, os, urllib.request
 import numpy as np
 
 BASE = "https://physionet.org/files/eegmmidb/1.0.0"
@@ -85,7 +85,15 @@ def lire_serie(chemin, serie):
     if not CANAUX:
         CANAUX.extend(raw.ch_names)
     raw.set_montage("standard_1005", on_missing="raise", verbose=False)
-    raw.set_eeg_reference("average", projection=False, verbose=False)
+    # Ordre : filtrer, repérer les mauvais canaux sur des données NON référencées,
+    # interpoler, et seulement ensuite la moyenne commune. L'ordre inverse est un
+    # piège : la moyenne commune soustrait à chaque canal la moyenne des 64, donc
+    # un canal bruité injecte son bruit dans les 63 autres avant qu'on le cherche,
+    # et se trouve lui-même partiellement lavé vers la moyenne, ce qui le rend
+    # moins détectable. mne exclut du calcul de la moyenne les canaux marqués
+    # mauvais : c'est exactement le mécanisme prévu pour faire les choses dans
+    # cet ordre. Interpoler APRÈS le référencement casserait de plus la contrainte
+    # de somme nulle, et « moyenne commune » deviendrait inexact.
     raw.filter(BANDE[0], BANDE[1], method="fir", phase="zero",
                fir_design="firwin", verbose=False)
     ev, eid = mne.events_from_annotations(raw, verbose=False)
@@ -112,19 +120,20 @@ def lire_serie(chemin, serie):
     if not essais:
         return None, "aucun essai exploitable"
 
-    # repérage puis interpolation des canaux durablement mauvais
+    # repérage relatif aux autres canaux de la même série, aveugle aux étiquettes
     X = np.stack(essais)
     med = np.median(X.max(2) - X.min(2), axis=0)
     q1, mm, q3 = np.percentile(med, [25, 50, 75])
     seuil_canal = mm + K_IQR_CANAL * max(q3 - q1, 1e-9)
     mauvais = [c for c, m in zip(raw.ch_names, med) if m > seuil_canal or m < PLAT]
-    if mauvais and len(mauvais) < MAX_CANAUX_INTERPOLES:
+    if len(mauvais) >= MAX_CANAUX_INTERPOLES:
+        return None, f"{len(mauvais)} canaux mauvais"
+    if mauvais:
         raw.info["bads"] = mauvais
         raw.interpolate_bads(reset_bads=True, verbose=False)
-        essais, etiquettes = decouper(raw.get_data())
-        X = np.stack(essais)
-    elif len(mauvais) >= MAX_CANAUX_INTERPOLES:
-        return None, f"{len(mauvais)} canaux mauvais"
+    raw.set_eeg_reference("average", projection=False, verbose=False)
+    essais, etiquettes = decouper(raw.get_data())
+    X = np.stack(essais)
     return (X.astype(np.float32), np.array(etiquettes, np.int64), len(mauvais)), None
 
 
@@ -154,7 +163,7 @@ def main(a):
             except Exception as e:
                 res, err = None, repr(e)[:80]
             if res is None:
-                lignes.append({"sujet": s, "serie": serie, "essais": 0, "rejetes": 0,
+                lignes.append({"sujet": s, "serie": serie, "essais": 0,
                                "canaux_interpoles": 0, "motif": err})
                 continue
             X, y, n_interp = res

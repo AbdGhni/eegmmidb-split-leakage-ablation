@@ -21,13 +21,21 @@ NON_MOTEUR = ["Fp1", "Fpz", "Fp2", "AF7", "AF3", "AFz", "AF4", "AF8",
 
 
 def charger(dossier, sujets):
+    """Renvoie DEUX versions des mêmes essais : normalisés par canal pour EEGNet,
+    à échelle entre canaux préservée pour tout ce qui repose sur la puissance
+    (CSP, espace tangent, log-variance). Voir zscore_par_essai."""
     Xs, ys, se, su = [], [], [], []
     for s in sujets:
         d = np.load(os.path.join(dossier, f"{s}.npz"))
         Xs.append(d["X"]); ys.append(d["y"]); se.append(d["serie"])
         su.append(np.full(len(d["y"]), s))
-    X = M.zscore_par_essai(np.concatenate(Xs))
-    return X, np.concatenate(ys), np.concatenate(se), np.concatenate(su)
+    brut = np.concatenate(Xs)
+    return (M.zscore_par_essai(brut, True), M.zscore_par_essai(brut, False),
+            np.concatenate(ys), np.concatenate(se), np.concatenate(su))
+
+
+def donnees_pour(nom, X, Xp):
+    return X if nom == "eegnet" else Xp
 
 
 def fabrique(nom, n_can, n_ech, graine, epoques, n_classes=2):
@@ -70,56 +78,89 @@ def mcnemar(bon_L, bon_N):
 
 
 # ------------------------------------------------------- critère principal
-def ablation(X, y, se, su, noms, graines, epoques, n_partitions=5, graine=0):
+def ablation(X, Xp, y, se, su, noms, graines, epoques, n_partitions=5, graine=0):
+    """Ablation de fuite à jeu de test figé.
+
+    Les partitions sont DISJOINTES : chaque sujet sert de test exactement une
+    fois. L'inférence porte sur l'union des plis — 90 sujets de test au lieu de
+    18 — parce que c'est le seul levier de puissance disponible et qu'un
+    bootstrap sur 18 grappes donnerait un intervalle si large que la condition
+    d'échec préenregistrée serait satisfaite mécaniquement.
+
+    L'échange d'essais est déterministe : on retire de la base autant d'essais
+    génériques qu'on ajoute d'essais fuités, de sorte que L et N aient exactement
+    la même taille et qu'une seule variable soit manipulée."""
     rng = np.random.default_rng(graine)
     sujets = np.unique(su)
+    plis = np.array_split(rng.permutation(sujets), n_partitions)
     res = {n: {"par_partition": []} for n in noms}
-    for part in range(n_partitions):
-        test_su = rng.choice(sujets, size=max(2, int(round(0.2 * len(sujets)))), replace=False)
+    accumule = {n: {"pL": [], "pN": [], "su": [], "y": [],
+                    "bons_L": [], "bons_N": []} for n in noms}
+    for part, test_su in enumerate(plis):
         est_test = np.isin(su, test_su)
-        mT = est_test & (se == 12)                   # jeu de test figé
-        mL = (est_test & (se != 12)) | (~est_test)   # avec fuite
-        mN = ~est_test                               # sans fuite
-        iL, iN, iT = np.where(mL)[0], np.where(mN)[0], np.where(mT)[0]
-        # même taille d'entraînement des deux côtés, sinon on mesure la taille
-        taille = min(len(iL), len(iN))
-        iL = rng.choice(iL, taille, replace=False)
-        iN = rng.choice(iN, taille, replace=False)
+        iT = np.where(est_test & (se == 12))[0]           # jeu de test figé
+        iFuite = rng.permutation(np.where(est_test & (se != 12))[0])
+        iBase = np.where(~est_test)[0]
+        k = min(len(iFuite), len(iBase))
+        iN = iBase
+        iL = np.concatenate([rng.choice(iBase, len(iBase) - k, replace=False), iFuite[:k]])
         for nom in noms:
-            accs = {"L": [], "N": []}
-            bons = {"L": [], "N": []}
-            for g in graines:
+            D = donnees_pour(nom, X, Xp)
+            accs, bons = {"L": [], "N": []}, {"L": [], "N": []}
+            gr = graines if nom == "eegnet" else graines[:1]
+            for g in gr:
                 for cle, idx in (("L", iL), ("N", iN)):
-                    mod = fabrique(nom, X.shape[1], X.shape[2], g, epoques)
-                    p = mod.ajuster_predire(X[idx], y[idx], X[iT])
+                    mod = fabrique(nom, D.shape[1], D.shape[2], g, epoques)
+                    p = mod.ajuster_predire(D[idx], y[idx], D[iT])
                     accs[cle].append(exactitude(y[iT], p))
                     bons[cle].append(y[iT] == p)
-                if nom != "eegnet":
-                    break                            # déterministe : une seule graine
-            bL = np.stack(bons["L"]).mean(0) > 0.5
-            bN = np.stack(bons["N"]).mean(0) > 0.5
+            # l'estimand publié : moyenne sur les graines de la part correcte,
+            # par essai. Sa moyenne vaut exactement delta_fuite, donc le bootstrap
+            # porte sur la quantité rapportée, et non sur un vote majoritaire.
+            pL = np.stack(bons["L"]).mean(0)
+            pN = np.stack(bons["N"]).mean(0)
             res[nom]["par_partition"].append({
-                "sujets_test": [str(s) for s in sorted(test_su)],
+                "sujets_test": [str(t) for t in sorted(test_su)],
                 "essais_test": int(len(iT)),
-                "essais_entrainement": int(taille),
+                "essais_entrainement": int(len(iL)),
+                "essais_fuites_echanges": int(k),
                 "acc_avec_fuite": round(float(np.mean(accs["L"])), 4),
                 "acc_sans_fuite": round(float(np.mean(accs["N"])), 4),
                 "delta_fuite": round(float(np.mean(accs["L"]) - np.mean(accs["N"])), 4),
                 "ecart_type_graines_L": round(float(np.std(accs["L"])), 4),
-                "ic95_bootstrap_sujets": bootstrap_grappes(bL, bN, su[iT], graine=part),
-                "mcnemar": mcnemar(bL, bN),
+                "classe_majoritaire": round(float(max(np.mean(y[iT]), 1 - np.mean(y[iT]))), 4),
             })
-            print(f"  [{nom}] partition {part}: Δ = "
+            a = accumule[nom]
+            a["pL"].append(pL); a["pN"].append(pN); a["su"].append(su[iT]); a["y"].append(y[iT])
+            a["bons_L"] += bons["L"]; a["bons_N"] += bons["N"]
+            print(f"  [{nom}] pli {part}: Δ = "
                   f"{res[nom]['par_partition'][-1]['delta_fuite']:+.4f}", flush=True)
     for nom in noms:
+        a = accumule[nom]
+        pL, pN, sut = np.concatenate(a["pL"]), np.concatenate(a["pN"]), np.concatenate(a["su"])
+        yt = np.concatenate(a["y"])
         d = [p["delta_fuite"] for p in res[nom]["par_partition"]]
-        res[nom]["delta_fuite_moyen"] = round(float(np.mean(d)), 4)
-        res[nom]["delta_fuite_ecart_type_partitions"] = round(float(np.std(d)), 4)
+        res[nom]["global"] = {
+            "essais_test": int(len(pL)),
+            "sujets_test": int(len(np.unique(sut))),
+            "acc_avec_fuite": round(float(pL.mean()), 4),
+            "acc_sans_fuite": round(float(pN.mean()), 4),
+            "delta_fuite": round(float(pL.mean() - pN.mean()), 4),
+            "ic95_bootstrap_sujets": bootstrap_grappes(pL, pN, sut, graine=graine),
+            "classe_majoritaire": round(float(max(np.mean(yt), 1 - np.mean(yt))), 4),
+            "mcnemar_par_graine": [mcnemar(np.concatenate(a["bons_L"][i::len(graines) if nom == "eegnet" else 1]),
+                                           np.concatenate(a["bons_N"][i::len(graines) if nom == "eegnet" else 1]))
+                                   for i in range(len(graines) if nom == "eegnet" else 1)],
+            "note_mcnemar": ("p non ajustée pour le regroupement par sujet, donc anticonservative ; "
+                             "l'inférence déclarée repose sur ic95_bootstrap_sujets"),
+        }
+        res[nom]["delta_fuite_moyen_par_pli"] = round(float(np.mean(d)), 4)
+        res[nom]["delta_fuite_ecart_type_plis"] = round(float(np.std(d)), 4)
     return res
 
 
 # ------------------------------------------------- décomposition descriptive
-def descriptifs(X, y, se, su, noms, graines, epoques, graine=0):
+def descriptifs(X, Xp, y, se, su, noms, graines, epoques, graine=0):
     rng = np.random.default_rng(graine)
     sujets = np.unique(su)
     out = {}
@@ -134,10 +175,11 @@ def descriptifs(X, y, se, su, noms, graines, epoques, graine=0):
     iC_tr, iC_te = perm[:coupe], perm[coupe:]
     for nom in noms:
         bloc = {}
+        D = donnees_pour(nom, X, Xp)
         gr = graines if nom == "eegnet" else graines[:1]
-        a = [exactitude(y[iA_te], fabrique(nom, X.shape[1], X.shape[2], g, epoques)
-                        .ajuster_predire(X[iA_tr], y[iA_tr], X[iA_te])) for g in gr]
-        bloc["A_sujets_connus"] = {"acc": round(float(np.mean(a)), 4),
+        a = [exactitude(y[iA_te], fabrique(nom, D.shape[1], D.shape[2], g, epoques)
+                        .ajuster_predire(D[iA_tr], y[iA_tr], D[iA_te])) for g in gr]
+        bloc["A_poole_sujets_connus"] = {"acc": round(float(np.mean(a)), 4),
                                    "ecart_type": round(float(np.std(a)), 4),
                                    "n_test": int(len(iA_te))}
         accs_b = []
@@ -145,32 +187,32 @@ def descriptifs(X, y, se, su, noms, graines, epoques, graine=0):
             bons = np.zeros(len(y), bool); vus = np.zeros(len(y), bool)
             for pl in plis:
                 te = np.where(np.isin(su, pl))[0]; tr = np.where(~np.isin(su, pl))[0]
-                p = fabrique(nom, X.shape[1], X.shape[2], g, epoques).ajuster_predire(X[tr], y[tr], X[te])
+                p = fabrique(nom, D.shape[1], D.shape[2], g, epoques).ajuster_predire(D[tr], y[tr], D[te])
                 bons[te] = (y[te] == p); vus[te] = True
             accs_b.append(float(bons[vus].mean()))
         bloc["B_sujets_nouveaux"] = {"acc": round(float(np.mean(accs_b)), 4),
                                      "ecart_type": round(float(np.std(accs_b)), 4),
                                      "n_test": int(len(y))}
-        c = [exactitude(y[iC_te], fabrique(nom, X.shape[1], X.shape[2], g, epoques)
-                        .ajuster_predire(X[iC_tr], y[iC_tr], X[iC_te])) for g in gr]
+        c = [exactitude(y[iC_te], fabrique(nom, D.shape[1], D.shape[2], g, epoques)
+                        .ajuster_predire(D[iC_tr], y[iC_tr], D[iC_te])) for g in gr]
         bloc["C_melange_naif"] = {"acc": round(float(np.mean(c)), 4),
                                   "ecart_type": round(float(np.std(c)), 4),
                                   "n_test": int(len(iC_te))}
-        bloc["C_moins_A"] = round(bloc["C_melange_naif"]["acc"] - bloc["A_sujets_connus"]["acc"], 4)
-        bloc["A_moins_B"] = round(bloc["A_sujets_connus"]["acc"] - bloc["B_sujets_nouveaux"]["acc"], 4)
+        bloc["C_moins_A"] = round(bloc["C_melange_naif"]["acc"] - bloc["A_poole_sujets_connus"]["acc"], 4)
+        bloc["A_moins_B"] = round(bloc["A_poole_sujets_connus"]["acc"] - bloc["B_sujets_nouveaux"]["acc"], 4)
         bloc["C_moins_B"] = round(bloc["C_melange_naif"]["acc"] - bloc["B_sujets_nouveaux"]["acc"], 4)
         bloc["note_C_moins_B"] = ("différence ponctuelle sans intervalle : l'incertitude de B "
                                   "porte sur des sujets nouveaux, celle de C sur un tirage "
                                   "d'essais chez des sujets connus ; les deux ne sont pas comparables")
         out[nom] = bloc
-        print(f"  [{nom}] A {bloc['A_sujets_connus']['acc']:.3f} "
+        print(f"  [{nom}] A {bloc['A_poole_sujets_connus']['acc']:.3f} "
               f"B {bloc['B_sujets_nouveaux']['acc']:.3f} "
               f"C {bloc['C_melange_naif']['acc']:.3f}", flush=True)
     return out
 
 
 # ------------------------------------------------------------- contrôles
-def controle_identite(X, y, se, su, epoques, graines):
+def controle_identite(X, Xp, y, se, su, epoques, graines):
     """Déclaré d'avance : seule une exactitude élevée sera interprétée. Une
     exactitude basse serait indistinguable d'un échec d'optimisation et sera
     rapportée comme non concluante."""
@@ -183,44 +225,66 @@ def controle_identite(X, y, se, su, epoques, graines):
                                          graine=g).ajuster_predire(X[itr], cible[itr], X[ite]))
          for g in graines]
     out["eegnet"] = {"acc": round(float(np.mean(a)), 4), "ecart_type": round(float(np.std(a)), 4)}
+    out["note_session"] = ("toutes les séries d'un sujet viennent d'une seule session : "
+                           "l'identité décodée est indissociable du placement du bonnet et "
+                           "des impédances, ce n'est pas de l'identité physiologique — "
+                           "mais c'est exactement ce dont le mélange naïf dispose")
     # référence non apprise en profondeur : log-variance par canal + logistique
     from sklearn.linear_model import LogisticRegression
     from sklearn.preprocessing import StandardScaler
     from sklearn.pipeline import make_pipeline
-    V = np.log(X.var(axis=2) + 1e-12)
+    # Xp, et surtout pas X : normalisé par canal, la log-variance serait
+    # identiquement nulle et la référence ne testerait rien.
+    V = np.log(Xp.var(axis=2) + 1e-12)
     clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=3000))
     p = clf.fit(V[itr], cible[itr]).predict(V[ite])
     out["log_variance_logistique"] = {"acc": round(exactitude(cible[ite], p), 4)}
     return out
 
 
-def controle_permutation(X, y, se, su, epoques, graine=0):
-    """Un entraînement complet sur étiquettes permutées doit retomber au niveau
-    de chance. Il détecte toute fuite résiduelle dans la chaîne."""
+def controle_permutation(X, y, su, epoques, graines, n_plis=5, graine=0):
+    """Étiquettes permutées : l'exactitude doit retomber au niveau de chance.
+    Un seul entraînement serait trop bruité pour distinguer une fuite d'un aléa,
+    donc le contrôle passe sur les mêmes plis disjoints que l'ablation."""
     rng = np.random.default_rng(graine)
     yp = rng.permutation(y)
-    sujets = np.unique(su)
-    te_su = rng.choice(sujets, size=max(2, len(sujets) // 5), replace=False)
-    te = np.where(np.isin(su, te_su))[0]; tr = np.where(~np.isin(su, te_su))[0]
-    p = M.EEGNet(X.shape[1], X.shape[2], epoques=epoques, graine=graine).ajuster_predire(X[tr], yp[tr], X[te])
-    return {"acc": round(exactitude(yp[te], p), 4), "niveau_de_chance": 0.5}
+    plis = np.array_split(rng.permutation(np.unique(su)), n_plis)
+    accs = []
+    for pl in plis:
+        te = np.where(np.isin(su, pl))[0]; tr = np.where(~np.isin(su, pl))[0]
+        for g in graines[:1]:
+            p = M.EEGNet(X.shape[1], X.shape[2], epoques=epoques, graine=g).ajuster_predire(
+                X[tr], yp[tr], X[te])
+            accs.append(exactitude(yp[te], p))
+    return {"acc_moyenne": round(float(np.mean(accs)), 4),
+            "acc_par_pli": [round(float(a), 4) for a in accs],
+            "niveau_de_chance": 0.5,
+            "classe_majoritaire": round(float(max(yp.mean(), 1 - yp.mean())), 4)}
 
 
-def controle_electrodes(X, y, se, su, canaux, noms, graines, epoques, graine=0):
+def controle_electrodes(X, Xp, y, se, su, canaux, noms, graines, epoques, graine=0):
+    """Même graine que l'appel principal de descriptifs, volontairement : les plis
+    de B et le tirage de C sont donc identiques, et les sous-ensembles sont
+    comparables au jeu complet."""
     out = {}
     for etiquette, liste in (("moteur", MOTEUR), ("non_moteur", NON_MOTEUR)):
         idx = [canaux.index(c) for c in liste if c in canaux]
-        out[etiquette] = {"n_canaux": len(idx),
-                          "resultats": descriptifs(X[:, idx], y, se, su, noms, graines,
-                                                   epoques, graine=graine)}
+        manquants = [c for c in liste if c not in canaux]
+        out[etiquette] = {"n_canaux": len(idx), "canaux_absents": manquants,
+                          "resultats": descriptifs(X[:, idx], Xp[:, idx], y, se, su, noms,
+                                                   graines, epoques, graine=graine)}
     return out
 
 
 def main(a):
     st = json.load(open(os.path.join(a.essais, "stats_eeg.json"), encoding="utf-8"))
     analyses = st["sujets_analyses"]
-    canaux = st.get("canaux", [])
-    X, y, se, su = charger(a.essais, analyses)
+    canaux = st.get("canaux") or []
+    if not canaux:
+        raise SystemExit("stats_eeg.json ne contient pas la clé 'canaux' : relancer "
+                         "preparer.py. Sans elle le contrôle d'électrodes disparaîtrait "
+                         "du rapport sans un mot, ce qui est pire qu'un contrôle absent.")
+    X, Xp, y, se, su = charger(a.essais, analyses)
     print(f"{len(analyses)} sujets analysés, {len(y)} essais, {X.shape}", flush=True)
     graines = tuple(range(a.graines))
     noms = ["eegnet", "csp_lda", "tangent"]
@@ -228,8 +292,10 @@ def main(a):
     rapport = {
         "critere_principal": ("delta_fuite = exactitude(modele entraine AVEC les series 4 et 8 "
                               "des sujets de test) moins exactitude(modele entraine sans elles), "
-                              "sur le MEME jeu de test figé (serie 12 des sujets de test), "
-                              "a nombre d'essais d'entrainement egal. Tout le reste est exploratoire."),
+                              "sur le MEME jeu de test fige (serie 12 des sujets de test), "
+                              "a nombre d'essais d'entrainement egal, l'echange d'essais etant "
+                              "deterministe. Plis de test disjoints, inference sur leur union. "
+                              "Tout le reste est exploratoire, sans correction de multiplicite."),
         "condition_echec_preenregistree": ("si delta_fuite < 3 points avec un intervalle incluant 0 "
                                            "pour les deux familles de modeles, l'hypothese est refutee "
                                            "et c'est le resultat"),
@@ -239,22 +305,25 @@ def main(a):
         "essais": int(len(y)),
         "eegnet_parametres": M.EEGNet.n_parametres(X.shape[1], X.shape[2]),
         "epoques": a.epoques,
+        "note_epoques": ("budget fixe a priori, sans aucune selection sur une metrique de "
+                         "validation ni sur un jeu de test ; les 15 sujets de developpement "
+                         "sont exclus de toute l'analyse mais n'ont servi a aucun reglage"),
         "graines": a.graines,
         "note_fenetres": ("une seule fenetre par essai, aucun chevauchement : l'augmentation par "
                           "fenetres glissantes appliquee avant le decoupage est la fuite la plus "
                           "repandue sur cette base, elle est exclue par construction"),
     }
     print("ablation (critère principal)", flush=True)
-    rapport["ablation"] = ablation(X, y, se, su, noms, graines, a.epoques,
+    rapport["ablation"] = ablation(X, Xp, y, se, su, noms, graines, a.epoques,
                                    n_partitions=a.partitions)
     print("décomposition descriptive", flush=True)
-    rapport["descriptifs"] = descriptifs(X, y, se, su, noms, graines, a.epoques)
+    rapport["descriptifs"] = descriptifs(X, Xp, y, se, su, noms, graines, a.epoques)
     print("contrôles", flush=True)
-    rapport["controle_identite"] = controle_identite(X, y, se, su, a.epoques, graines)
-    rapport["controle_permutation"] = controle_permutation(X, y, se, su, a.epoques)
-    if canaux:
-        rapport["controle_electrodes"] = controle_electrodes(X, y, se, su, canaux,
-                                                             ["eegnet", "tangent"], graines, a.epoques)
+    rapport["controle_identite"] = controle_identite(X, Xp, y, se, su, a.epoques, graines)
+    rapport["controle_permutation"] = controle_permutation(X, y, su, a.epoques, graines,
+                                                           n_plis=a.partitions)
+    rapport["controle_electrodes"] = controle_electrodes(X, Xp, y, se, su, canaux,
+                                                         ["eegnet", "tangent"], graines, a.epoques)
     rapport["duree_minutes"] = round((time.time() - t0) / 60, 1)
     os.makedirs(a.out, exist_ok=True)
     json.dump(rapport, open(os.path.join(a.out, "resultats.json"), "w", encoding="utf-8"),

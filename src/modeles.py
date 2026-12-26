@@ -9,13 +9,27 @@ import numpy as np
 from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
 from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import StandardScaler
 
 
-def zscore_par_essai(X):
-    """Normalisation par essai et par canal : aucune statistique inter-essais,
-    donc aucune fuite possible, quel que soit le découpage."""
+def zscore_par_essai(X, par_canal=True):
+    """Normalisation par essai : aucune statistique inter-essais, donc aucune
+    fuite possible, quel que soit le découpage.
+
+    par_canal=True  : chaque canal de chaque essai ramené à une variance de 1.
+                      C'est l'usage standard avec EEGNet.
+    par_canal=False : un seul facteur d'échelle par essai, les rapports
+                      d'amplitude ENTRE canaux sont préservés.
+
+    La distinction n'est pas cosmétique. L'imagerie motrice se lit dans une
+    asymétrie de puissance entre C3 et C4 ; normaliser canal par canal met leur
+    variance à 1 toutes les deux et n'en laisse que la structure de corrélation.
+    CSP, l'espace tangent et toute caractéristique de puissance doivent donc
+    recevoir la version à échelle préservée — sinon la référence linéaire est
+    amputée par construction, et un « le réseau bat CSP » ne serait qu'un
+    artefact de prétraitement."""
     m = X.mean(axis=2, keepdims=True)
-    s = X.std(axis=2, keepdims=True)
+    s = X.std(axis=2 if par_canal else (1, 2), keepdims=True)
     return ((X - m) / np.maximum(s, 1e-12)).astype(np.float32)
 
 
@@ -42,12 +56,12 @@ class EEGNet:
         C, T, K = self.p["n_canaux"], self.p["n_ech"], self.p["n_classes"]
         F1, D, F2 = 8, 2, 16
         return nn.Sequential(
-            nn.Conv2d(1, F1, (1, 64), padding=(0, 32), bias=False),
+            nn.Conv2d(1, F1, (1, 64), padding="same", bias=False),
             nn.BatchNorm2d(F1),
             nn.Conv2d(F1, F1 * D, (C, 1), groups=F1, bias=False),   # spatial, en profondeur
             nn.BatchNorm2d(F1 * D), nn.ELU(),
             nn.AvgPool2d((1, 4)), nn.Dropout(0.25),
-            nn.Conv2d(F1 * D, F1 * D, (1, 16), padding=(0, 8), groups=F1 * D, bias=False),
+            nn.Conv2d(F1 * D, F1 * D, (1, 16), padding="same", groups=F1 * D, bias=False),
             nn.Conv2d(F1 * D, F2, (1, 1), bias=False),              # séparable
             nn.BatchNorm2d(F2), nn.ELU(),
             nn.AvgPool2d((1, 8)), nn.Dropout(0.25),
@@ -56,7 +70,8 @@ class EEGNet:
     def ajuster_predire(self, Xtr, ytr, Xte):
         torch = _torch()
         torch.manual_seed(self.p["graine"])
-        np.random.seed(self.p["graine"])
+        torch.backends.cudnn.deterministic = True
+        torch.backends.cudnn.benchmark = False
         net = self._reseau().to(self.appareil)
         Xtr_t = torch.tensor(Xtr).unsqueeze(1)
         ytr_t = torch.tensor(ytr)
@@ -80,6 +95,7 @@ class EEGNet:
                 l = perte(net(xb), yb)
                 l.backward()
                 opt.step()
+                self._contraindre(net)
             sch.step()
         net.eval()
         sorties = []
@@ -88,6 +104,20 @@ class EEGNet:
             for i in range(0, len(Xte), 256):
                 sorties.append(net(Xte_t[i:i + 256].to(self.appareil)).cpu().numpy())
         return np.concatenate(sorties).argmax(1)
+
+    @staticmethod
+    def _contraindre(net):
+        """Contraintes de norme de l'article EEGNet : noyau spatial en profondeur
+        à max_norm 1, couche dense à max_norm 0,25. Sans elles, la régularisation
+        du modèle n'est plus celle qui est citée."""
+        torch = _torch()
+        with torch.no_grad():
+            w = net[2].weight
+            n = w.norm(2, dim=(1, 2, 3), keepdim=True).clamp(min=1e-12)
+            w.mul_(n.clamp(max=1.0) / n)
+            d = net[-1].weight
+            nd = d.norm(2, dim=1, keepdim=True).clamp(min=1e-12)
+            d.mul_(nd.clamp(max=0.25) / nd)
 
     @staticmethod
     def n_parametres(n_canaux, n_ech, n_classes=2):
@@ -104,7 +134,7 @@ class CSPLDA:
     """CSP (6 composantes) + analyse discriminante linéaire : la référence
     historique de l'imagerie motrice."""
 
-    def __init__(self, n_composantes=6, graine=0):
+    def __init__(self, n_composantes=6):
         self.n = n_composantes
 
     def ajuster_predire(self, Xtr, ytr, Xte):
@@ -141,15 +171,12 @@ def _puissance_spd(C, p):
 class TangentLogistique:
     """Covariances, projection dans l'espace tangent au point de référence des
     données d'entraînement, puis régression logistique. C'est l'approche
-    riemannienne, écrite ici sans dépendance supplémentaire."""
-
-    def __init__(self, graine=0):
-        self.graine = graine
+    riemannienne, écrite ici sans dépendance supplémentaire. Déterministe :
+    aucune graine."""
 
     def ajuster_predire(self, Xtr, ytr, Xte):
         Ctr, Cte = _covariances(Xtr), _covariances(Xte)
         # point de référence : moyenne log-euclidienne de l'ENTRAÎNEMENT seul
-        M = np.exp if False else None
         Lm = _logm_spd(Ctr).mean(0)
         w, V = np.linalg.eigh(Lm)
         Ref = (V * np.exp(w)[None, :]) @ V.T
@@ -162,5 +189,7 @@ class TangentLogistique:
             return S[:, iu[0], iu[1]] * poids
 
         Ztr, Zte = tangente(Ctr), tangente(Cte)
-        clf = make_pipeline(LogisticRegression(max_iter=2000, C=1.0))
+        # sans mise à l'échelle, la pénalité L2 traite inégalement la diagonale,
+        # les termes hors diagonale et leur facteur racine de deux
+        clf = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, C=1.0))
         return clf.fit(Ztr, ytr).predict(Zte)
