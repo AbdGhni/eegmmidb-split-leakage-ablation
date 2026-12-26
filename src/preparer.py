@@ -5,8 +5,11 @@ poing droit (T2). Les séries 6, 10 et 14 portent les mêmes étiquettes T1/T2 m
 désignent « les deux poings » et « les deux pieds » : les confondre reviendrait à
 mélanger quatre classes sous deux étiquettes. Le code refuse toute autre série.
 
-Tout le prétraitement est fait sur le signal continu, avant découpage : moyenne
-commune puis filtre à phase nulle. Une seule fenêtre par essai, aucun
+Prétraitement sur le signal continu, avant découpage, dans cet ordre : filtre à
+phase nulle, repérage des mauvais canaux sur données NON référencées, interpolation,
+puis moyenne commune. L'ordre inverse laisserait la moyenne commune répandre le bruit
+d'un canal fautif sur les 63 autres avant qu'on le cherche, et laverait ce canal vers
+la moyenne, le rendant moins détectable. Une seule fenêtre par essai, aucun
 chevauchement — l'augmentation par fenêtres glissantes appliquée avant le
 découpage est la fuite la plus répandue sur cette base, et elle est exclue ici
 par construction.

@@ -40,8 +40,9 @@ def _torch():
 
 
 class EEGNet:
-    """EEGNet-8,2 : environ 3 000 paramètres. Le budget d'époques est fixé sur les
-    sujets de développement et n'est jamais choisi sur un jeu de test."""
+    """EEGNet-8,2 : environ 3 000 paramètres. Le budget d'époques est fixé a priori,
+    jamais choisi sur une métrique de validation ni sur un jeu de test. Les 15 sujets
+    gelés sont exclus de l'analyse mais n'ont servi à aucun réglage."""
 
     def __init__(self, n_canaux, n_ech, n_classes=2, epoques=60, lot=64, lr=1e-3,
                  graine=0, appareil=None):

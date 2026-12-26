@@ -23,7 +23,10 @@ def main(a):
     x = np.arange(len(mods))
     for i, (k, lab, col) in enumerate(cles):
         v = [d[m][k]["acc"] for m in mods]
-        e = [d[m][k]["ecart_type"] for m in mods]
+        # barres d'erreur seulement là où il y a une dispersion à montrer : CSP et
+        # l'espace tangent sont déterministes, un trait de longueur nulle suggérerait
+        # une incertitude nulle là où il n'y a aucune estimation d'incertitude
+        e = [d[m][k]["ecart_type"] or np.nan for m in mods]
         b = ax[0].bar(x + (i - 1) * 0.27, v, 0.26, yerr=e, capsize=3, color=col, label=lab)
         for rect, val in zip(b, v):
             ax[0].text(rect.get_x() + rect.get_width() / 2, val + 0.012, f"{val:.3f}",
@@ -33,7 +36,9 @@ def main(a):
     ax[0].set_xticks(x); ax[0].set_xticklabels([NOMS[m] for m in mods], fontsize=9)
     ax[0].set_ylabel("exactitude")
     ax[0].set_ylim(0.45, 0.76)
-    ax[0].set_title("Les mêmes essais, trois découpages", fontsize=10)
+    ax[0].set_title("Trois découpages, trois jeux de test différents\n"
+                    "(barres : dispersion entre graines, absente pour les modèles déterministes)",
+                    fontsize=9)
     ax[0].legend(fontsize=7, loc="upper right", ncol=1)
     ax[0].grid(axis="y", alpha=.3)
 
@@ -53,9 +58,9 @@ def main(a):
     ax[1].set_xticks(x); ax[1].set_xticklabels([NOMS[m] for m in mods], fontsize=9)
     ax[1].set_ylabel("points d'exactitude gagnés\nen mettant les sujets de test\ndans l'entraînement")
     ax[1].set_xlim(-0.6, len(mods) - 0.25)
-    ax[1].set_title("Ce que la fuite rapporte vraiment\n"
-                    f"(l'identité du sujet est décodable à {ident:.0f} % sur ces mêmes fenêtres)",
-                    fontsize=10)
+    ax[1].set_title("Ablation à jeu de test figé : ce que rapporte la présence\n"
+                    f"des sujets de test (identité décodable à {ident:.1f} % sur ces fenêtres)",
+                    fontsize=9)
     ax[1].grid(axis="y", alpha=.3)
 
     fig.tight_layout()

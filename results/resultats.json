@@ -1,0 +1,742 @@
+{
+ "critere_principal": "delta_fuite = exactitude(modele entraine AVEC les series 4 et 8 des sujets de test) moins exactitude(modele entraine sans elles), sur le MEME jeu de test fige (serie 12 des sujets de test), a nombre d'essais d'entrainement egal, l'echange d'essais etant deterministe. Plis de test disjoints, inference sur leur union. Tout le reste est exploratoire, sans correction de multiplicite.",
+ "condition_echec_preenregistree": "si delta_fuite < 3 points avec un intervalle incluant 0 pour les deux familles de modeles, l'hypothese est refutee et c'est le resultat",
+ "niveau_de_chance": 0.5,
+ "sujets_analyses": 90,
+ "sujets_developpement_exclus": 15,
+ "essais": 4014,
+ "eegnet_parametres": 2610,
+ "epoques": 60,
+ "note_epoques": "budget fixe a priori, sans aucune selection sur une metrique de validation ni sur un jeu de test ; les 15 sujets de developpement sont exclus de toute l'analyse mais n'ont servi a aucun reglage",
+ "graines": 3,
+ "note_fenetres": "une seule fenetre par essai, aucun chevauchement : l'augmentation par fenetres glissantes appliquee avant le decoupage est la fuite la plus repandue sur cette base, elle est exclue par construction",
+ "ablation": {
+  "eegnet": {
+   "par_partition": [
+    {
+     "sujets_test": [
+      "S009",
+      "S012",
+      "S013",
+      "S014",
+      "S015",
+      "S017",
+      "S021",
+      "S024",
+      "S025",
+      "S032",
+      "S034",
+      "S060",
+      "S067",
+      "S077",
+      "S080",
+      "S087",
+      "S099",
+      "S108"
+     ],
+     "essais_test": 269,
+     "essais_entrainement": 3207,
+     "essais_fuites_echanges": 538,
+     "acc_avec_fuite": 0.6481,
+     "acc_sans_fuite": 0.6568,
+     "delta_fuite": -0.0087,
+     "ecart_type_graines_L": 0.0202,
+     "classe_majoritaire": 0.5056
+    },
+    {
+     "sujets_test": [
+      "S007",
+      "S020",
+      "S029",
+      "S037",
+      "S041",
+      "S043",
+      "S046",
+      "S050",
+      "S053",
+      "S063",
+      "S072",
+      "S081",
+      "S085",
+      "S086",
+      "S090",
+      "S091",
+      "S103",
+      "S104"
+     ],
+     "essais_test": 269,
+     "essais_entrainement": 3214,
+     "essais_fuites_echanges": 531,
+     "acc_avec_fuite": 0.6989,
+     "acc_sans_fuite": 0.6753,
+     "delta_fuite": 0.0235,
+     "ecart_type_graines_L": 0.0139,
+     "classe_majoritaire": 0.5093
+    },
+    {
+     "sujets_test": [
+      "S001",
+      "S003",
+      "S005",
+      "S006",
+      "S010",
+      "S022",
+      "S023",
+      "S027",
+      "S031",
+      "S035",
+      "S042",
+      "S051",
+      "S056",
+      "S062",
+      "S069",
+      "S074",
+      "S076",
+      "S079"
+     ],
+     "essais_test": 267,
+     "essais_entrainement": 3210,
+     "essais_fuites_echanges": 537,
+     "acc_avec_fuite": 0.6629,
+     "acc_sans_fuite": 0.623,
+     "delta_fuite": 0.04,
+     "ecart_type_graines_L": 0.0106,
+     "classe_majoritaire": 0.5056
+    },
+    {
+     "sujets_test": [
+      "S016",
+      "S019",
+      "S028",
+      "S033",
+      "S039",
+      "S044",
+      "S047",
+      "S054",
+      "S055",
+      "S058",
+      "S061",
+      "S070",
+      "S073",
+      "S084",
+      "S101",
+      "S102",
+      "S105",
+      "S107"
+     ],
+     "essais_test": 268,
+     "essais_entrainement": 3210,
+     "essais_fuites_echanges": 536,
+     "acc_avec_fuite": 0.6779,
+     "acc_sans_fuite": 0.6592,
+     "delta_fuite": 0.0187,
+     "ecart_type_graines_L": 0.0168,
+     "classe_majoritaire": 0.5075
+    },
+    {
+     "sujets_test": [
+      "S011",
+      "S036",
+      "S038",
+      "S040",
+      "S045",
+      "S049",
+      "S057",
+      "S065",
+      "S068",
+      "S071",
+      "S075",
+      "S083",
+      "S093",
+      "S094",
+      "S095",
+      "S096",
+      "S098",
+      "S109"
+     ],
+     "essais_test": 264,
+     "essais_entrainement": 3215,
+     "essais_fuites_echanges": 535,
+     "acc_avec_fuite": 0.6326,
+     "acc_sans_fuite": 0.6326,
+     "delta_fuite": -0.0,
+     "ecart_type_graines_L": 0.0112,
+     "classe_majoritaire": 0.5038
+    }
+   ],
+   "global": {
+    "essais_test": 1337,
+    "sujets_test": 90,
+    "acc_avec_fuite": 0.6642,
+    "acc_sans_fuite": 0.6495,
+    "delta_fuite": 0.0147,
+    "ic95_bootstrap_sujets": [
+     -0.0038,
+     0.0329
+    ],
+    "classe_majoritaire": 0.5034,
+    "mcnemar_par_graine": [
+     {
+      "b": 161,
+      "c": 147,
+      "p": 0.45890425304922317
+     },
+     {
+      "b": 190,
+      "c": 157,
+      "p": 0.08567701233172352
+     },
+     {
+      "b": 164,
+      "c": 152,
+      "p": 0.5361160585244467
+     }
+    ],
+    "note_mcnemar": "p non ajustée pour le regroupement par sujet, donc anticonservative ; l'inférence déclarée repose sur ic95_bootstrap_sujets"
+   },
+   "delta_fuite_moyen_par_pli": 0.0147,
+   "delta_fuite_ecart_type_plis": 0.0173
+  },
+  "csp_lda": {
+   "par_partition": [
+    {
+     "sujets_test": [
+      "S009",
+      "S012",
+      "S013",
+      "S014",
+      "S015",
+      "S017",
+      "S021",
+      "S024",
+      "S025",
+      "S032",
+      "S034",
+      "S060",
+      "S067",
+      "S077",
+      "S080",
+      "S087",
+      "S099",
+      "S108"
+     ],
+     "essais_test": 269,
+     "essais_entrainement": 3207,
+     "essais_fuites_echanges": 538,
+     "acc_avec_fuite": 0.6394,
+     "acc_sans_fuite": 0.6468,
+     "delta_fuite": -0.0074,
+     "ecart_type_graines_L": 0.0,
+     "classe_majoritaire": 0.5056
+    },
+    {
+     "sujets_test": [
+      "S007",
+      "S020",
+      "S029",
+      "S037",
+      "S041",
+      "S043",
+      "S046",
+      "S050",
+      "S053",
+      "S063",
+      "S072",
+      "S081",
+      "S085",
+      "S086",
+      "S090",
+      "S091",
+      "S103",
+      "S104"
+     ],
+     "essais_test": 269,
+     "essais_entrainement": 3214,
+     "essais_fuites_echanges": 531,
+     "acc_avec_fuite": 0.6431,
+     "acc_sans_fuite": 0.6208,
+     "delta_fuite": 0.0223,
+     "ecart_type_graines_L": 0.0,
+     "classe_majoritaire": 0.5093
+    },
+    {
+     "sujets_test": [
+      "S001",
+      "S003",
+      "S005",
+      "S006",
+      "S010",
+      "S022",
+      "S023",
+      "S027",
+      "S031",
+      "S035",
+      "S042",
+      "S051",
+      "S056",
+      "S062",
+      "S069",
+      "S074",
+      "S076",
+      "S079"
+     ],
+     "essais_test": 267,
+     "essais_entrainement": 3210,
+     "essais_fuites_echanges": 537,
+     "acc_avec_fuite": 0.6255,
+     "acc_sans_fuite": 0.6367,
+     "delta_fuite": -0.0112,
+     "ecart_type_graines_L": 0.0,
+     "classe_majoritaire": 0.5056
+    },
+    {
+     "sujets_test": [
+      "S016",
+      "S019",
+      "S028",
+      "S033",
+      "S039",
+      "S044",
+      "S047",
+      "S054",
+      "S055",
+      "S058",
+      "S061",
+      "S070",
+      "S073",
+      "S084",
+      "S101",
+      "S102",
+      "S105",
+      "S107"
+     ],
+     "essais_test": 268,
+     "essais_entrainement": 3210,
+     "essais_fuites_echanges": 536,
+     "acc_avec_fuite": 0.6157,
+     "acc_sans_fuite": 0.6306,
+     "delta_fuite": -0.0149,
+     "ecart_type_graines_L": 0.0,
+     "classe_majoritaire": 0.5075
+    },
+    {
+     "sujets_test": [
+      "S011",
+      "S036",
+      "S038",
+      "S040",
+      "S045",
+      "S049",
+      "S057",
+      "S065",
+      "S068",
+      "S071",
+      "S075",
+      "S083",
+      "S093",
+      "S094",
+      "S095",
+      "S096",
+      "S098",
+      "S109"
+     ],
+     "essais_test": 264,
+     "essais_entrainement": 3215,
+     "essais_fuites_echanges": 535,
+     "acc_avec_fuite": 0.5909,
+     "acc_sans_fuite": 0.5947,
+     "delta_fuite": -0.0038,
+     "ecart_type_graines_L": 0.0,
+     "classe_majoritaire": 0.5038
+    }
+   ],
+   "global": {
+    "essais_test": 1337,
+    "sujets_test": 90,
+    "acc_avec_fuite": 0.623,
+    "acc_sans_fuite": 0.626,
+    "delta_fuite": -0.003,
+    "ic95_bootstrap_sujets": [
+     -0.0164,
+     0.0112
+    ],
+    "classe_majoritaire": 0.5034,
+    "mcnemar_par_graine": [
+     {
+      "b": 45,
+      "c": 49,
+      "p": 0.7571890741424067
+     }
+    ],
+    "note_mcnemar": "p non ajustée pour le regroupement par sujet, donc anticonservative ; l'inférence déclarée repose sur ic95_bootstrap_sujets"
+   },
+   "delta_fuite_moyen_par_pli": -0.003,
+   "delta_fuite_ecart_type_plis": 0.0132
+  },
+  "tangent": {
+   "par_partition": [
+    {
+     "sujets_test": [
+      "S009",
+      "S012",
+      "S013",
+      "S014",
+      "S015",
+      "S017",
+      "S021",
+      "S024",
+      "S025",
+      "S032",
+      "S034",
+      "S060",
+      "S067",
+      "S077",
+      "S080",
+      "S087",
+      "S099",
+      "S108"
+     ],
+     "essais_test": 269,
+     "essais_entrainement": 3207,
+     "essais_fuites_echanges": 538,
+     "acc_avec_fuite": 0.6283,
+     "acc_sans_fuite": 0.5502,
+     "delta_fuite": 0.0781,
+     "ecart_type_graines_L": 0.0,
+     "classe_majoritaire": 0.5056
+    },
+    {
+     "sujets_test": [
+      "S007",
+      "S020",
+      "S029",
+      "S037",
+      "S041",
+      "S043",
+      "S046",
+      "S050",
+      "S053",
+      "S063",
+      "S072",
+      "S081",
+      "S085",
+      "S086",
+      "S090",
+      "S091",
+      "S103",
+      "S104"
+     ],
+     "essais_test": 269,
+     "essais_entrainement": 3214,
+     "essais_fuites_echanges": 531,
+     "acc_avec_fuite": 0.6022,
+     "acc_sans_fuite": 0.5651,
+     "delta_fuite": 0.0372,
+     "ecart_type_graines_L": 0.0,
+     "classe_majoritaire": 0.5093
+    },
+    {
+     "sujets_test": [
+      "S001",
+      "S003",
+      "S005",
+      "S006",
+      "S010",
+      "S022",
+      "S023",
+      "S027",
+      "S031",
+      "S035",
+      "S042",
+      "S051",
+      "S056",
+      "S062",
+      "S069",
+      "S074",
+      "S076",
+      "S079"
+     ],
+     "essais_test": 267,
+     "essais_entrainement": 3210,
+     "essais_fuites_echanges": 537,
+     "acc_avec_fuite": 0.6367,
+     "acc_sans_fuite": 0.5955,
+     "delta_fuite": 0.0412,
+     "ecart_type_graines_L": 0.0,
+     "classe_majoritaire": 0.5056
+    },
+    {
+     "sujets_test": [
+      "S016",
+      "S019",
+      "S028",
+      "S033",
+      "S039",
+      "S044",
+      "S047",
+      "S054",
+      "S055",
+      "S058",
+      "S061",
+      "S070",
+      "S073",
+      "S084",
+      "S101",
+      "S102",
+      "S105",
+      "S107"
+     ],
+     "essais_test": 268,
+     "essais_entrainement": 3210,
+     "essais_fuites_echanges": 536,
+     "acc_avec_fuite": 0.5896,
+     "acc_sans_fuite": 0.5933,
+     "delta_fuite": -0.0037,
+     "ecart_type_graines_L": 0.0,
+     "classe_majoritaire": 0.5075
+    },
+    {
+     "sujets_test": [
+      "S011",
+      "S036",
+      "S038",
+      "S040",
+      "S045",
+      "S049",
+      "S057",
+      "S065",
+      "S068",
+      "S071",
+      "S075",
+      "S083",
+      "S093",
+      "S094",
+      "S095",
+      "S096",
+      "S098",
+      "S109"
+     ],
+     "essais_test": 264,
+     "essais_entrainement": 3215,
+     "essais_fuites_echanges": 535,
+     "acc_avec_fuite": 0.6023,
+     "acc_sans_fuite": 0.5795,
+     "delta_fuite": 0.0227,
+     "ecart_type_graines_L": 0.0,
+     "classe_majoritaire": 0.5038
+    }
+   ],
+   "global": {
+    "essais_test": 1337,
+    "sujets_test": 90,
+    "acc_avec_fuite": 0.6118,
+    "acc_sans_fuite": 0.5767,
+    "delta_fuite": 0.0352,
+    "ic95_bootstrap_sujets": [
+     0.0105,
+     0.0598
+    ],
+    "classe_majoritaire": 0.5034,
+    "mcnemar_par_graine": [
+     {
+      "b": 207,
+      "c": 160,
+      "p": 0.01622598037833332
+     }
+    ],
+    "note_mcnemar": "p non ajustée pour le regroupement par sujet, donc anticonservative ; l'inférence déclarée repose sur ic95_bootstrap_sujets"
+   },
+   "delta_fuite_moyen_par_pli": 0.0351,
+   "delta_fuite_ecart_type_plis": 0.0266
+  }
+ },
+ "descriptifs": {
+  "eegnet": {
+   "A_poole_sujets_connus": {
+    "acc": 0.6664,
+    "ecart_type": 0.0061,
+    "n_test": 1337
+   },
+   "B_sujets_nouveaux": {
+    "acc": 0.6426,
+    "ecart_type": 0.002,
+    "n_test": 4014
+   },
+   "C_melange_naif": {
+    "acc": 0.6625,
+    "ecart_type": 0.0057,
+    "n_test": 803
+   },
+   "C_moins_A": -0.0039,
+   "A_moins_B": 0.0238,
+   "C_moins_B": 0.0199,
+   "note_C_moins_B": "différence ponctuelle sans intervalle : l'incertitude de B porte sur des sujets nouveaux, celle de C sur un tirage d'essais chez des sujets connus ; les deux ne sont pas comparables"
+  },
+  "csp_lda": {
+   "A_poole_sujets_connus": {
+    "acc": 0.623,
+    "ecart_type": 0.0,
+    "n_test": 1337
+   },
+   "B_sujets_nouveaux": {
+    "acc": 0.6183,
+    "ecart_type": 0.0,
+    "n_test": 4014
+   },
+   "C_melange_naif": {
+    "acc": 0.6227,
+    "ecart_type": 0.0,
+    "n_test": 803
+   },
+   "C_moins_A": -0.0003,
+   "A_moins_B": 0.0047,
+   "C_moins_B": 0.0044,
+   "note_C_moins_B": "différence ponctuelle sans intervalle : l'incertitude de B porte sur des sujets nouveaux, celle de C sur un tirage d'essais chez des sujets connus ; les deux ne sont pas comparables"
+  },
+  "tangent": {
+   "A_poole_sujets_connus": {
+    "acc": 0.6328,
+    "ecart_type": 0.0,
+    "n_test": 1337
+   },
+   "B_sujets_nouveaux": {
+    "acc": 0.5792,
+    "ecart_type": 0.0,
+    "n_test": 4014
+   },
+   "C_melange_naif": {
+    "acc": 0.5816,
+    "ecart_type": 0.0,
+    "n_test": 803
+   },
+   "C_moins_A": -0.0512,
+   "A_moins_B": 0.0536,
+   "C_moins_B": 0.0024,
+   "note_C_moins_B": "différence ponctuelle sans intervalle : l'incertitude de B porte sur des sujets nouveaux, celle de C sur un tirage d'essais chez des sujets connus ; les deux ne sont pas comparables"
+  }
+ },
+ "controle_identite": {
+  "n_classes": 90,
+  "niveau_de_chance": 0.0111,
+  "declaration": "seule une exactitude élevée est interprétée",
+  "eegnet": {
+   "acc": 0.8367,
+   "ecart_type": 0.0157
+  },
+  "note_session": "toutes les séries d'un sujet viennent d'une seule session : l'identité décodée est indissociable du placement du bonnet et des impédances, ce n'est pas de l'identité physiologique — mais c'est exactement ce dont le mélange naïf dispose",
+  "log_variance_logistique": {
+   "acc": 0.8863
+  }
+ },
+ "controle_permutation": {
+  "acc_moyenne": 0.4992,
+  "acc_par_pli": [
+   0.4969,
+   0.4779,
+   0.5186,
+   0.4851,
+   0.5174
+  ],
+  "niveau_de_chance": 0.5,
+  "classe_majoritaire": 0.504
+ },
+ "controle_electrodes": {
+  "moteur": {
+   "n_canaux": 21,
+   "canaux_absents": [],
+   "resultats": {
+    "eegnet": {
+     "A_poole_sujets_connus": {
+      "acc": 0.6442,
+      "ecart_type": 0.0052,
+      "n_test": 1337
+     },
+     "B_sujets_nouveaux": {
+      "acc": 0.6287,
+      "ecart_type": 0.0005,
+      "n_test": 4014
+     },
+     "C_melange_naif": {
+      "acc": 0.6409,
+      "ecart_type": 0.005,
+      "n_test": 803
+     },
+     "C_moins_A": -0.0033,
+     "A_moins_B": 0.0155,
+     "C_moins_B": 0.0122,
+     "note_C_moins_B": "différence ponctuelle sans intervalle : l'incertitude de B porte sur des sujets nouveaux, celle de C sur un tirage d'essais chez des sujets connus ; les deux ne sont pas comparables"
+    },
+    "tangent": {
+     "A_poole_sujets_connus": {
+      "acc": 0.6537,
+      "ecart_type": 0.0,
+      "n_test": 1337
+     },
+     "B_sujets_nouveaux": {
+      "acc": 0.6071,
+      "ecart_type": 0.0,
+      "n_test": 4014
+     },
+     "C_melange_naif": {
+      "acc": 0.6339,
+      "ecart_type": 0.0,
+      "n_test": 803
+     },
+     "C_moins_A": -0.0198,
+     "A_moins_B": 0.0466,
+     "C_moins_B": 0.0268,
+     "note_C_moins_B": "différence ponctuelle sans intervalle : l'incertitude de B porte sur des sujets nouveaux, celle de C sur un tirage d'essais chez des sujets connus ; les deux ne sont pas comparables"
+    }
+   }
+  },
+  "non_moteur": {
+   "n_canaux": 21,
+   "canaux_absents": [],
+   "resultats": {
+    "eegnet": {
+     "A_poole_sujets_connus": {
+      "acc": 0.546,
+      "ecart_type": 0.02,
+      "n_test": 1337
+     },
+     "B_sujets_nouveaux": {
+      "acc": 0.5541,
+      "ecart_type": 0.0051,
+      "n_test": 4014
+     },
+     "C_melange_naif": {
+      "acc": 0.5521,
+      "ecart_type": 0.0174,
+      "n_test": 803
+     },
+     "C_moins_A": 0.0061,
+     "A_moins_B": -0.0081,
+     "C_moins_B": -0.002,
+     "note_C_moins_B": "différence ponctuelle sans intervalle : l'incertitude de B porte sur des sujets nouveaux, celle de C sur un tirage d'essais chez des sujets connus ; les deux ne sont pas comparables"
+    },
+    "tangent": {
+     "A_poole_sujets_connus": {
+      "acc": 0.5639,
+      "ecart_type": 0.0,
+      "n_test": 1337
+     },
+     "B_sujets_nouveaux": {
+      "acc": 0.5443,
+      "ecart_type": 0.0,
+      "n_test": 4014
+     },
+     "C_melange_naif": {
+      "acc": 0.5318,
+      "ecart_type": 0.0,
+      "n_test": 803
+     },
+     "C_moins_A": -0.0321,
+     "A_moins_B": 0.0196,
+     "C_moins_B": -0.0125,
+     "note_C_moins_B": "différence ponctuelle sans intervalle : l'incertitude de B porte sur des sujets nouveaux, celle de C sur un tirage d'essais chez des sujets connus ; les deux ne sont pas comparables"
+    }
+   }
+  }
+ },
+ "duree_minutes": 104.4
+}

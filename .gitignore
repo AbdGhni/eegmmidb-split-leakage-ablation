@@ -1,5 +1,4 @@
 brut/
-essais/
-results/
+essais/*.npz
 __pycache__/
 *.pyc

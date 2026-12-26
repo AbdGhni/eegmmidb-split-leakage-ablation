@@ -16,7 +16,7 @@ Le code refuse toute autre série — dans les séries 6, 10 et 14 les mêmes é
 T1/T2 désignent « les deux poings » et « les deux pieds », et les confondre
 reviendrait à mélanger quatre classes sous deux étiquettes.
 
-**15 essais de tâche par série**, soit environ 45 par sujet et 4 685 au total.
+**15 essais de tâche par série**, soit environ 45 par sujet et 4 686 après rejet, dont 4 014 analysés.
 Exclusions déclarées d'avance : S089 (enregistré à 128 Hz), S088, S092 et S100
 (annotations ou durées non conformes) → 105 sujets.
 **15 sujets sont tirés au sort et gelés**, exclus de toute l'analyse → 90 sujets analysés.
@@ -31,11 +31,12 @@ avant qu'on le cherche, et laverait ce canal vers la moyenne, le rendant moins
 détectable.
 
 Fenêtre 0,5–3,5 s après le top, 480 échantillons, 64 canaux.
-**Une seule fenêtre par essai, aucun chevauchement.** Les exactitudes de 95 à 99 %
-publiées sur cette base viennent très majoritairement d'une augmentation par
-fenêtres glissantes appliquée *avant* le découpage : des fenêtres décalées de
-100 ms issues du même essai se retrouvent alors des deux côtés. C'est une fuite
-plus grossière que celle qu'on mesure ici, et elle est exclue par construction.
+**Une seule fenêtre par essai, aucun chevauchement.** Une augmentation par fenêtres glissantes
+appliquée *avant* le découpage mettrait des fenêtres décalées de 100 ms issues du
+même essai des deux côtés ; ce protocole l'exclut par construction. Nous ne
+reproduisons aucun travail publié et ne quantifions pas cet effet : c'est une
+hypothèse sur l'origine des exactitudes très élevées parfois rapportées sur cette
+base, pas un résultat de ce dépôt.
 
 Normalisation par essai, sans aucune statistique inter-essais, donc sans fuite
 possible. Deux versions : normalisée **par canal** pour le réseau, et à échelle
@@ -138,7 +139,7 @@ bruit d'échantillonnage.
 ## Ce qui a changé après relecture
 La première version de ce protocole annonçait « environ 45 essais par sujet et par
 série, soit ~135 par sujet, ~14 700 au total ». Le vrai compte est 15 par série,
-45 par sujet, 4 685 au total — un facteur trois. Le protocole A y était décrit comme
+45 par sujet, 4 686 après rejet, dont 4 014 analysés — un facteur trois. Le protocole A y était décrit comme
 intra-sujet, ce qui aurait entraîné le réseau sur une trentaine d'essais et produit
 un résultat ininterprétable pour des raisons d'optimisation.
 

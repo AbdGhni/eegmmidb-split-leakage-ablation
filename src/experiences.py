@@ -245,7 +245,9 @@ def controle_identite(X, Xp, y, se, su, epoques, graines):
 def controle_permutation(X, y, su, epoques, graines, n_plis=5, graine=0):
     """Étiquettes permutées : l'exactitude doit retomber au niveau de chance.
     Un seul entraînement serait trop bruité pour distinguer une fuite d'un aléa,
-    donc le contrôle passe sur les mêmes plis disjoints que l'ablation."""
+    donc le contrôle passe sur cinq plis disjoints par sujet. Ces plis sont tirés
+    indépendamment de ceux de l'ablation : la permutation des étiquettes consomme
+    l'état du générateur avant le tirage des plis."""
     rng = np.random.default_rng(graine)
     yp = rng.permutation(y)
     plis = np.array_split(rng.permutation(np.unique(su)), n_plis)
@@ -309,9 +311,11 @@ def main(a):
                          "validation ni sur un jeu de test ; les 15 sujets de developpement "
                          "sont exclus de toute l'analyse mais n'ont servi a aucun reglage"),
         "graines": a.graines,
-        "note_fenetres": ("une seule fenetre par essai, aucun chevauchement : l'augmentation par "
-                          "fenetres glissantes appliquee avant le decoupage est la fuite la plus "
-                          "repandue sur cette base, elle est exclue par construction"),
+        "note_fenetres": ("une seule fenetre par essai, aucun chevauchement. Une augmentation par "
+                          "fenetres glissantes appliquee AVANT le decoupage mettrait des fenetres "
+                          "decalees du meme essai des deux cotes ; ce protocole l'exclut par "
+                          "construction. Nous n'avons reproduit aucun travail publie et ne "
+                          "quantifions pas cet effet."),
     }
     print("ablation (critère principal)", flush=True)
     rapport["ablation"] = ablation(X, Xp, y, se, su, noms, graines, a.epoques,
