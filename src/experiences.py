@@ -42,8 +42,8 @@ def fabrique(nom, n_can, n_ech, graine, epoques, n_classes=2):
     if nom == "eegnet":
         return M.EEGNet(n_can, n_ech, n_classes, epoques=epoques, graine=graine)
     if nom == "csp_lda":
-        return M.CSPLDA(graine=graine)
-    return M.TangentLogistique(graine=graine)
+        return M.CSPLDA()
+    return M.TangentLogistique()      # les deux références sont déterministes
 
 
 def exactitude(y, p):

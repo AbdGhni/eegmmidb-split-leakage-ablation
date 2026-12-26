@@ -204,7 +204,9 @@ def main(a):
         "sujets_analyses": [k for k in gardes if k not in dev],
         "essais_retenus_total": sum(v["retenus"] for k, v in stats.items() if k in gardes),
         "essais_median_par_sujet": float(np.median([stats[k]["retenus"] for k in gardes])),
-        "pretraitement": {"reference": "moyenne commune", "bande_hz": list(BANDE),
+        "pretraitement": {"ordre": ("filtre, reperage des mauvais canaux sur donnees NON "
+                                    "referencees, interpolation, puis moyenne commune"),
+                          "reference": "moyenne commune", "bande_hz": list(BANDE),
                           "fenetre_s": [T_DEB, T_FIN], "echantillons": N_ECH,
                           "canaux": 64, "fenetres_par_essai": 1,
                           "canaux_mauvais": f"canal dont la ptp mediane depasse mediane + {K_IQR_CANAL} x IQR des canaux de la meme serie : interpole depuis ses voisins ; serie ecartee au-dela de {MAX_CANAUX_INTERPOLES} canaux",
